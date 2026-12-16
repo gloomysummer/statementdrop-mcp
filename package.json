@@ -1,6 +1,7 @@
 {
   "name": "statementdrop-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.gloomysummer/statementdrop-mcp",
   "description": "Local, zero-upload MCP server and Agent Skill for parsing and reconciling bank statement files (OFX, QFX, QIF, CSV). Nothing leaves your machine.",
   "keywords": [
     "mcp",

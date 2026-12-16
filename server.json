@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gloomysummer/statementdrop-mcp",
+  "description": "Local zero-upload MCP server for parsing and reconciling OFX, QFX, QIF and CSV bank statements.",
+  "repository": {
+    "url": "https://github.com/gloomysummer/statementdrop-mcp",
+    "source": "github",
+    "id": "1498964591"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "statementdrop-mcp",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "websiteUrl": "https://statementdrop.com/"
+}
