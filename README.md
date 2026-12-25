@@ -1,98 +1,193 @@
-# statementdrop-mcp
+# StatementDrop MCP Server (`statementdrop-mcp`)
 
-A tiny, dependency-free **MCP server** and **Agent Skill** for reading and reconciling bank statement files — OFX, QFX, QIF and CSV — **locally, with zero upload**.
+A lightweight, **100% local, zero-upload** Model Context Protocol (MCP) server for parsing, converting, and reconciling bank statements (`CSV`, `OFX`, `QFX`, `QBO`, `QIF`) directly inside Claude Desktop, Cursor, Claude Code, VS Code, or any MCP-compatible AI client.
 
-Everything runs inside your own process. There are no API calls, no telemetry and no temp files. The same privacy-first idea behind [StatementDrop](https://statementdrop.com/), whose browser tools parse statements without ever sending the file to a server.
+Built and maintained by **Rafael Zhang** for [StatementDrop](https://statementdrop.com/) — the browser-local bank statement converter and verification suite.
 
-[![MIT licensed](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node 18+](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
+---
 
-## Why
+## Why StatementDrop MCP?
 
-Bank statement exports are fussy: OFX timestamps embed timezone suffixes, debit/credit signs are encoded four different ways, QIF dates flip between `MM/DD` and `DD/MM`, and CSV headers vary by bank. When you just want the transactions — or want to check that `Opening + Credits - Debits = Closing` — you shouldn't have to hand your financial data to a website.
+- **100% Local & Zero-Upload Privacy**: Every parser, converter, and balance check runs entirely in-process on your machine over `stdio`. No outbound network requests, no telemetry, no cloud storage, and no temporary copies. Your bank statements never leave your device.
+- **Zero External Parsing Dependencies**: Built on the official `@modelcontextprotocol/sdk` and `zod` for strict MCP protocol compliance, with pure in-house TypeScript parsers for RFC 4180 CSV, OFX 1.02 SGML, OFX 2.2 XML, QFX/QBO, and QIF.
+- **Penny-Exact Verification & Reconciliation**: Uses exact integer-cent arithmetic (`Opening + Credits - Debits === Closing`) plus row-by-row running-balance auditing (including automatic detection of reverse-chronological exports) to pinpoint missing, duplicated, or sign-flipped transactions.
+- **Accounting-Ready Outputs**: Deterministic `FITID` generation when converting CSV to OFX prevents duplicate imports in QuickBooks, Xero, Quicken, and GnuCash.
 
-This repo gives MCP clients and coding agents a small, auditable parser they can run in-process.
+---
 
-## Features
+## Included Tools (5)
 
-- Parses `.ofx` and `.qfx` (QuickBooks flavour): `STMTTRN`, `TRNTYPE`, `DTPOSTED`, `TRNAMT`, `FITID`, `NAME`/`MEMO`, `CURDEF`, `LEDGERBAL`/`AVAILBAL`.
-- Parses `.qif` (`!Type:Bank`): `D` date, `T` amount, `P` payee, `N` reference, `M` memo, `L` category — with `MM/DD` or `DD/MM` control.
-- Parses generic `.csv` with header sniffing or an explicit column map (handles quoted commas, CRLF and BOM).
-- `reconcile()` checks `Opening + Credits - Debits = Closing` and flags likely causes when it doesn't balance (out-of-range transaction, double-counted internal transfer).
-- Zero dependencies, zero network calls, works fully offline.
+| Tool | What it does |
+| --- | --- |
+| `parse_bank_csv` | Auto-detects delimiter (`,`, `;`, `\t`), preamble lines, and `Date`, `Description`, `Amount`, `Debit`, `Credit`, and `Balance` columns. Outputs standardized JSON transactions and summary totals. |
+| `csv_to_ofx` | Converts bank CSV data locally into standard **OFX 1.02 (SGML)** or **OFX 2.2 (XML)** with configurable `bankId`, `accountId`, `accountType` (including `CREDITCARD`), and `currency`. |
+| `ofx_to_csv` | Parses **OFX**, **QFX**, or **QBO** files (both 1.x SGML and 2.x XML) and exports clean RFC 4180 CSV alongside account metadata and `LEDGERBAL`. |
+| `qif_to_csv` | Parses **QIF** files (`!Type:Bank`, `CCard`, `Cash`, split transactions, and Quicken apostrophe dates like `03/15'26`) and exports clean RFC 4180 CSV. |
+| `check_statement_balance` | Verifies `Opening Balance + Credits - Debits === Closing Balance` and checks running balances row-by-row, flagging exact discrepancy rows and cent-level deltas. |
 
-## Install & run
+---
 
-No `npm install` needed — just Node 18+:
+## Quick Start
+
+### Run via `npx` (Recommended)
 
 ```bash
-git clone https://github.com/gloomysummer/statementdrop-mcp.git
-cd statementdrop-mcp
-npm test
-node src/mcp-server.js        # stdio MCP server
+npx -y statementdrop-mcp
 ```
 
-### MCP client config
+### Claude Desktop
+
+Add this to your `claude_desktop_config.json`:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
   "mcpServers": {
     "statementdrop": {
-      "command": "node",
-      "args": ["/absolute/path/to/statementdrop-mcp/src/mcp-server.js"]
+      "command": "npx",
+      "args": ["-y", "statementdrop-mcp"]
     }
   }
 }
 ```
 
-### Tools exposed
+### Cursor
 
-| Tool | What it does |
-| :--- | :--- |
-| `detect_format` | Guess `ofx` / `qfx` / `qif` / `csv` from a filename and content snippet. |
-| `parse_statement` | Return normalized transactions, currency and balances. |
-| `reconcile_statement` | Verify `Opening + Credits - Debits = Closing`; report the discrepancy. |
+Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 
-### Library usage
-
-```js
-const fs = require('fs');
-const { parse, reconcile } = require('./src/parser.js');
-
-const text = fs.readFileSync('statement.qfx', 'utf8');
-const parsed = parse(text, 'statement.qfx');
-console.log(parsed.transactions[0]);
-// { date: '2026-12-01T00:00:00', type: 'DEBIT', amount: -12.5,
-//   fitid: '20261201001', payee: 'Coffee Shop', memo: null, currency: 'USD' }
-
-console.log(reconcile(parsed, { opening: 1000, closing: 987.5 }));
-// { credits: 0, debits: 12.5, expectedClosing: 987.5, discrepancy: 0, balanced: true, ... }
+```json
+{
+  "mcpServers": {
+    "statementdrop": {
+      "command": "npx",
+      "args": ["-y", "statementdrop-mcp"]
+    }
+  }
+}
 ```
 
-`SKILL.md` is a ready-to-use manifest for Agent Skill directories.
+### Claude Code
 
-## Reconciliation rule (the part people get wrong)
-
-For each currency pocket kept separate — for example EUR, GBP and USD in a Revolut export — work out:
-
-```
-Opening + Credits - Debits = Closing
+```bash
+claude mcp add statementdrop -- npx -y statementdrop-mcp
 ```
 
-They should match to the cent. Revolut CSV exports have **no running balance column**, so the closing figure has to come from the PDF or the app. If the numbers don't match, the usual causes are a transaction dated just outside the range, or an internal transfer that shows up on two statements. See the [Revolut statement guide](https://statementdrop.com/revolut-statement) for a worked example.
+### Docker
 
-## Formats this complements
+```bash
+docker build -t statementdrop-mcp .
+docker run -i --rm statementdrop-mcp
+```
 
-StatementDrop's in-browser converters handle the reverse direction too, all with **no upload**:
+---
 
-- [QFX to PDF](https://statementdrop.com/qfx-to-pdf)
-- [QBO to PDF](https://statementdrop.com/qbo-to-pdf)
-- [OFX to PDF](https://statementdrop.com/ofx-to-pdf)
-- [CSV to QIF](https://statementdrop.com/csv-to-qif)
-- [QFX to CSV](https://statementdrop.com/qfx-to-csv)
-- [QIF to CSV](https://statementdrop.com/qif-to-csv)
+## Tool Examples
 
-## License
+### 1. `parse_bank_csv`
 
-MIT — see [LICENSE](LICENSE). Built by a tool author who cares about financial privacy.
+Parse US, UK, or EU bank CSVs (single signed `Amount` column or split `Debit` / `Credit` columns, US or European decimals):
 
-This is an independent open-source project. StatementDrop is not required to use it; it just shares the same local-only philosophy.
+```json
+{
+  "csvContent": "Date,Description,Debit,Credit,Balance\n2026-03-01,Opening Payroll,,3500.00,4500.00\n2026-03-02,Blue Bottle Coffee,6.75,,4493.25\n2026-03-04,AWS Cloud Services,142.50,,4350.75"
+}
+```
+
+Returns detected column mappings, normalized transactions with ISO `YYYY-MM-DD` dates, and summary totals (`totalCredits`, `totalDebits`, `netChange`, `openingBalanceInferred`, `closingBalanceInferred`).
+
+### 2. `csv_to_ofx`
+
+Generate QuickBooks/Xero/GnuCash-compatible OFX 1.02 or OFX 2.2 files locally:
+
+```json
+{
+  "csvContent": "Date,Description,Amount,Balance\n2026-03-01,Client Invoice #1042,2500.00,3500.00\n2026-03-03,Stripe Payout Fee,-18.50,3481.50",
+  "version": "1.02",
+  "bankId": "021000021",
+  "accountId": "1234567890",
+  "accountType": "CHECKING",
+  "currency": "USD"
+}
+```
+
+### 3. `ofx_to_csv`
+
+Extract transactions and ledger metadata from any `.ofx`, `.qfx`, or `.qbo` export:
+
+```json
+{
+  "ofxContent": "OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>USD<BANKACCTFROM><BANKID>021000021<ACCTID>9876<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260305<TRNAMT>-48.20<FITID>20260305001<NAME>TRADER JOES #104</STMTTRN></BANKTRANLIST><LEDGERBAL><BALAMT>1951.80<DTASOF>20260305</LEDGERBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"
+}
+```
+
+### 4. `qif_to_csv`
+
+Convert legacy Quicken `.qif` statements (including apostrophe dates and splits) to clean CSV:
+
+```json
+{
+  "qifContent": "!Type:Bank\nD03/15'26\nT-64.90\nPWhole Foods Market\nLGroceries\nCR\n^\nD03/18'26\nT1200.00\nPAcme Consulting\nLIncome\n^"
+}
+```
+
+### 5. `check_statement_balance`
+
+Verify that a statement reconciles to the exact cent and pinpoint any broken row:
+
+```json
+{
+  "openingBalance": 1000.00,
+  "closingBalance": 925.50,
+  "transactions": [
+    { "rowNumber": 1, "date": "2026-03-01", "description": "Coffee Shop", "amount": -12.50, "balance": 987.50 },
+    { "rowNumber": 2, "date": "2026-03-02", "description": "Grocery Run", "amount": -52.00, "balance": 925.50 }
+  ]
+}
+```
+
+In this example, row 2 reports `925.50` when `987.50 - 52.00 = 935.50`, so `check_statement_balance` immediately flags `balanced: false`, `difference: -10.00`, and pinpoints row 2 in `discrepancyRows`.
+
+> Every tool also accepts an optional local `filePath` parameter so your AI assistant can read statement files directly from disk without pasting sensitive data into chat history.
+
+---
+
+## Privacy & Security Architecture
+
+Financial statements contain sensitive account numbers, merchant histories, and balances. `statementdrop-mcp` is designed with strict local-first guarantees:
+
+1. **Zero network access**: The server makes no HTTP/HTTPS calls and imports no network clients.
+2. **In-memory processing**: Inputs are parsed in memory and returned strictly over MCP `stdio` to your local client.
+3. **Zero telemetry**: No analytics, crash reporters, or license pings.
+
+---
+
+## Browser-Based Companion Tools on StatementDrop
+
+If you prefer a visual drag-and-drop workflow (including clean PDF exports, bank-specific templates, and interactive verification tables) — still running **100% locally in your browser with zero file uploads** — check out the official web tools:
+
+- **[StatementDrop Home](https://statementdrop.com/)** — Privacy-first bank statement conversion and balance verification in your browser.
+- **[OFX / QFX / QBO Converter](https://statementdrop.com/ofx-converter)** — Inspect, validate, and convert OFX/QFX/QBO files to CSV, Excel, or PDF locally.
+- **[Supported Banks Directory](https://statementdrop.com/banks)** — Format guides and export instructions for major US, UK, and international banks.
+- **[QIF to PDF Converter](https://statementdrop.com/qif-to-pdf)** — Turn legacy Quicken `.qif` exports into clean, audit-ready PDF statements.
+- **[QFX to PDF Converter](https://statementdrop.com/qfx-to-pdf)** — Convert Quicken `.qfx` Web Connect files into printable PDF statements with reconciliation checks.
+
+---
+
+## Development & Testing
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+The test suite runs unit tests for all five parsers/converters plus an end-to-end MCP `stdio` smoke test that launches `dist/index.js`, queries `tools/list`, and invokes every tool over JSON-RPC.
+
+---
+
+## Author & License
+
+Created by **Rafael Zhang** ([statementdrop.com](https://statementdrop.com/)).
+Released under the [MIT License](./LICENSE).
