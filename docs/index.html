@@ -481,7 +481,7 @@
       <h1>Open-Source OFX / QFX / QIF Local Parser &amp; Balance Reconciliation Playground</h1>
       <p>
         Inspect bank statement files (<code>.ofx</code>, <code>.qfx</code>, <code>.qbo</code>, <code>.qif</code>, and <code>.csv</code>), audit running balances using exact integer-cent math, and export clean RFC 4180 CSV or OFX 1.02 directly in your browser. Built as the open-source companion to the
-        <a href="https://statementdrop.com/ofx-converter">StatementDrop OFX/QFX Converter</a> and the local <code>statementdrop-mcp</code> server.
+        <a href="https://statementdrop.com/ofx-converter">PDF Bank Statement to OFX 1.02 Converter</a> and the local <code>statementdrop-mcp</code> server. Need export steps for a specific institution? Browse the <a href="https://statementdrop.com/banks">Supported Bank Statement Formats &amp; Export Directory</a>.
       </p>
       <div class="privacy-strip">
         <span>No server requests or telemetry</span>
@@ -863,7 +863,7 @@ MDesign seat (statement shows 1836.50, check closing 1846.50)
       }
 
       function parseOfx(text) {
-        const isXml = /<\?xml/i.test(text) || /<\/STMTTRN>/i.test(text);
+        const isXml = /<\?xml/i.test(text) || /VERSION="2\d\d"/i.test(text);
         const format = isXml ? "OFX 2.x (XML)" : "OFX 1.x (SGML)";
         const currency = extractTag(text, "CURDEF") || "USD";
         const bankId = extractTag(text, "BANKID") || extractTag(text, "ORG") || "—";
