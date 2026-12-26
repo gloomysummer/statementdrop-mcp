@@ -4,6 +4,8 @@ A lightweight, **100% local, zero-upload** Model Context Protocol (MCP) server f
 
 Built and maintained by **Rafael Zhang** for [StatementDrop](https://statementdrop.com/) — the browser-local bank statement converter and verification suite.
 
+> **Live Browser Playground (Zero-Upload):** Try the interactive local OFX / QFX / QIF / CSV parser and integer-cent reconciliation tool directly in your browser at [gloomysummer.github.io/statementdrop-mcp](https://gloomysummer.github.io/statementdrop-mcp/).
+
 [![statementdrop-mcp MCP server on Glama](https://glama.ai/mcp/servers/gloomysummer/statementdrop-mcp/badges/score.svg)](https://glama.ai/mcp/servers/gloomysummer/statementdrop-mcp)
 
 ---
