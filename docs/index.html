@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StatementDrop Open-Source OFX / QFX / QIF Local Parser &amp; Balance Reconciliation Playground</title>
+  <meta name="description" content="100% browser-local, zero-upload OFX, QFX, QBO, QIF, and bank CSV parser with penny-exact integer-cent balance reconciliation. Companion playground for statementdrop-mcp." />
+  <link rel="canonical" href="https://gloomysummer.github.io/statementdrop-mcp/" />
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f0f2ee;
+      --border: #d8ddd4;
+      --border-strong: #bcc4b6;
+      --text: #18211b;
+      --muted: #536158;
+      --accent: #0f6b47;
+      --accent-hover: #0a5337;
+      --accent-soft: #e6f4ee;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 14px;
+    }
+
+    .hero {
+      padding: 36px 0 24px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      max-width: 780px;
+      font-size: 15.5px;
+    }
+
+    .privacy-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .privacy-strip span {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 6px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    @media (min-width: 920px) {
+      .grid-workbench {
+        grid-template-columns: 420px 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sample-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 7px;
+      padding: 7px 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 290px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #fafbfa;
+      color: var(--text);
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 7px;
+      border: 1px dashed var(--border-strong);
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .file-label:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    input[type="file"] { display: none; }
+
+    .opening-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .opening-row input {
+      width: 120px;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-pass {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #b5e0cd;
+    }
+
+    .status-fail {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fca5a5;
+    }
+
+    .status-info {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #fcd34d;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-strip strong { color: var(--text); }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .search-input {
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      min-width: 210px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .amt-pos { color: var(--accent); font-weight: 600; }
+    .amt-neg { color: var(--text); }
+    tr.row-mismatch { background: var(--danger-bg); }
+    tr.row-mismatch td { color: var(--danger); }
+
+    .mono { font-family: var(--mono); font-size: 12px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    @media (min-width: 820px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+
+    pre {
+      background: #161d18;
+      color: #e6efe9;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin: 10px 0;
+    }
+
+    .spec-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .spec-list li { margin-bottom: 6px; }
+    .spec-list code {
+      background: var(--surface-alt);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 40px;
+      font-size: 13.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <span class="brand-mark">SD</span>
+        <span>statementdrop-mcp</span>
+        <span class="badge-pill">100% Client-Side &middot; Zero Upload</span>
+      </div>
+      <nav class="nav-links" aria-label="Primary links">
+        <a href="https://github.com/gloomysummer/statementdrop-mcp">GitHub Repo</a>
+        <a href="https://www.npmjs.com/package/statementdrop-mcp">npm Package</a>
+        <a href="https://statementdrop.com/">StatementDrop</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Open-Source OFX / QFX / QIF Local Parser &amp; Balance Reconciliation Playground</h1>
+      <p>
+        Inspect bank statement files (<code>.ofx</code>, <code>.qfx</code>, <code>.qbo</code>, <code>.qif</code>, and <code>.csv</code>), audit running balances using exact integer-cent math, and export clean RFC 4180 CSV or OFX 1.02 directly in your browser. Built as the open-source companion to the
+        <a href="https://statementdrop.com/ofx-converter">StatementDrop OFX/QFX Converter</a> and the local <code>statementdrop-mcp</code> server.
+      </p>
+      <div class="privacy-strip">
+        <span>No server requests or telemetry</span>
+        <span>Integer-cent reconciliation (no float drift)</span>
+        <span>Supports OFX 1.02 SGML, OFX 2.2 XML, QFX, QBO, QIF &amp; CSV</span>
+      </div>
+    </section>
+
+    <section class="grid grid-workbench" aria-label="Interactive parser workbench">
+      <div class="card">
+        <h2>
+          <span>1. Statement Input</span>
+          <span class="mono" id="detectedFormat">OFX 1.02</span>
+        </h2>
+        <div class="sample-bar">
+          <button type="button" class="active" data-sample="ofx1">OFX 1.02 Checking</button>
+          <button type="button" data-sample="ofx2">OFX 2.2 Credit Card</button>
+          <button type="button" data-sample="qifMismatch">QIF (Mismatch Demo)</button>
+          <button type="button" data-sample="csv">Bank CSV</button>
+        </div>
+        <textarea id="inputArea" spellcheck="false" aria-label="Bank statement source text"></textarea>
+        <div class="opening-row">
+          <label for="openingOverride">Opening balance override (optional):</label>
+          <input id="openingOverride" type="text" placeholder="e.g. 2450.00" />
+        </div>
+        <div class="controls-row">
+          <button type="button" class="primary" id="parseBtn">Parse &amp; Reconcile</button>
+          <label class="file-label" for="fileInput">Load Local File...</label>
+          <input id="fileInput" type="file" accept=".ofx,.qfx,.qbo,.qif,.csv,.txt" />
+          <button type="button" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>2. Reconciliation Audit &amp; Transactions</span>
+          <span class="mono" id="rowCountLabel">0 rows</span>
+        </h2>
+
+        <div id="statusBanner" class="status-banner status-pass">
+          <span id="statusText">Ready.</span>
+          <span class="mono" id="statusDetail"></span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Opening</div>
+            <div class="kpi-value" id="kpiOpening">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total Credits</div>
+            <div class="kpi-value amt-pos" id="kpiCredits">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total Debits</div>
+            <div class="kpi-value" id="kpiDebits">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Expected Closing</div>
+            <div class="kpi-value" id="kpiClosing">—</div>
+          </div>
+        </div>
+
+        <div class="meta-strip" id="metaStrip"></div>
+
+        <div class="table-toolbar">
+          <input type="search" id="searchInput" class="search-input" placeholder="Filter payee, memo, FITID, date..." aria-label="Filter transactions" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="exportCsvBtn">Export Clean CSV</button>
+            <button type="button" id="exportOfxBtn">Export OFX 1.02</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Payee / Description</th>
+                <th>Memo / FITID</th>
+                <th class="num">Amount</th>
+                <th class="num">Running Bal.</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="two-col" aria-label="MCP usage and format notes">
+      <div class="card">
+        <h2>Run Locally via MCP Server (<code>statementdrop-mcp</code>)</h2>
+        <p style="margin:0 0 10px; font-size:14px; color:var(--muted);">
+          Give Claude Desktop, Cursor, or Claude Code five local tools (<code>parse_bank_csv</code>, <code>csv_to_ofx</code>, <code>ofx_to_csv</code>, <code>qif_to_csv</code>, <code>check_statement_balance</code>) over <code>stdio</code> with zero cloud uploads.
+        </p>
+        <pre id="mcpSnippet">{
+  "mcpServers": {
+    "statementdrop": {
+      "command": "npx",
+      "args": ["-y", "statementdrop-mcp"]
+    }
+  }
+}</pre>
+        <button type="button" id="copyMcpBtn">Copy MCP Config</button>
+      </div>
+
+      <div class="card">
+        <h2>Parser &amp; Reconciliation Rules</h2>
+        <ul class="spec-list">
+          <li><strong>OFX 1.02 SGML &amp; OFX 2.2 XML</strong>: Extracts <code>&lt;STMTTRN&gt;</code> blocks, <code>&lt;LEDGERBAL&gt;</code>, currency, account IDs, and normalizes <code>YYYYMMDDHHMMSS</code> timestamps to ISO <code>YYYY-MM-DD</code>.</li>
+          <li><strong>QIF Quicken Exports</strong>: Supports <code>!Type:Bank</code>, <code>!Type:CCard</code>, apostrophe years (<code>03/15'26</code>), and European/US numeric formatting.</li>
+          <li><strong>Exact Integer-Cent Math</strong>: All amounts convert to integer cents before checking <code>Opening + Credits - Debits === Closing</code>, eliminating IEEE-754 floating-point drift (e.g., <code>0.1 + 0.2</code>).</li>
+          <li><strong>Deterministic FITID</strong>: CSV-to-OFX export hashes date, amount, and payee into stable IDs to help prevent duplicate imports in QuickBooks, Xero, and GnuCash.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        MIT Licensed Open-Source Utility &middot; Maintained by Rafael Zhang &middot; Zero network requests after page load.
+      </div>
+      <div>
+        Need PDF bank statement OCR or full multi-bank batch conversion? Use the full browser-local suite on the project homepage linked above.
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SAMPLES = {
+        ofx1: {
+          opening: "2450.00",
+          content: `OFXHEADER:100
+DATA:OFXSGML
+VERSION:102
+SECURITY:NONE
+ENCODING:USASCII
+CHARSET:1252
+COMPRESSION:NONE
+OLDFILEUID:NONE
+NEWFILEUID:NONE
+
+<OFX>
+<SIGNONMSGSRSV1>
+<SONRS>
+<STATUS><CODE>0<SEVERITY>INFO</STATUS>
+<DTSERVER>20261215120000
+<LANGUAGE>ENG
+<FI><ORG>MERIDIAN COMMERCIAL BANK<FID>3001</FI>
+</SONRS>
+</SIGNONMSGSRSV1>
+<BANKMSGSRSV1>
+<STMTTRNRS>
+<TRNUID>1001
+<STMTRS>
+<CURDEF>USD
+<BANKACCTFROM>
+<BANKID>021000021
+<ACCTID>****4821
+<ACCTTYPE>CHECKING
+</BANKACCTFROM>
+<BANKTRANLIST>
+<DTSTART>20261201000000
+<DTEND>20261215000000
+<STMTTRN>
+<TRNTYPE>CREDIT
+<DTPOSTED>20261202083000
+<TRNAMT>3850.00
+<FITID>20261202001
+<NAME>ACME CLIENT INVOICE #1042
+<MEMO>ACH DEPOSIT SETTLEMENT
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>DEBIT
+<DTPOSTED>20261204141500
+<TRNAMT>-142.35
+<FITID>20261204002
+<NAME>CLOUDFLARE REGISTRAR
+<MEMO>ANNUAL DOMAIN RENEWAL
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>DEBIT
+<DTPOSTED>20261208100200
+<TRNAMT>-1280.00
+<FITID>20261208003
+<NAME>HARBOR WORKSPACE LLC
+<MEMO>DECEMBER STUDIO RENT
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>DEBIT
+<DTPOSTED>20261211174000
+<TRNAMT>-64.90
+<FITID>20261211004
+<NAME>FASTMAIL PTY LTD
+<MEMO>TEAM EMAIL SUBSCRIPTION
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>CREDIT
+<DTPOSTED>20261214091500
+<TRNAMT>195.00
+<FITID>20261214005
+<NAME>STRIPE PAYOUT
+<MEMO>SETTLEMENT BATCH 884
+</STMTTRN>
+</BANKTRANLIST>
+<LEDGERBAL>
+<BALAMT>5007.75
+<DTASOF>20261215120000
+</LEDGERBAL>
+</STMTRS>
+</STMTTRNRS>
+</BANKMSGSRSV1>
+</OFX>`
+        },
+        ofx2: {
+          opening: "-410.20",
+          content: `<?xml version="1.0" encoding="UTF-8"?>
+<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>
+<OFX>
+  <CREDITCARDMSGSRSV1>
+    <CCSTMTTRNRS>
+      <TRNUID>2002</TRNUID>
+      <CCSTMTRS>
+        <CURDEF>USD</CURDEF>
+        <CCACCTFROM>
+          <ACCTID>****9904</ACCTID>
+        </CCACCTFROM>
+        <BANKTRANLIST>
+          <DTSTART>20261201000000</DTSTART>
+          <DTEND>20261214000000</DTEND>
+          <STMTTRN>
+            <TRNTYPE>CREDIT</TRNTYPE>
+            <DTPOSTED>20261203120000</DTPOSTED>
+            <TRNAMT>410.20</TRNAMT>
+            <FITID>CC20261203A</FITID>
+            <NAME>AUTOPAY THANK YOU</NAME>
+            <MEMO>ONLINE PAYMENT</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261205162200</DTPOSTED>
+            <TRNAMT>-89.50</TRNAMT>
+            <FITID>CC20261205B</FITID>
+            <NAME>AMTRAK NORTHEAST</NAME>
+            <MEMO>RAIL TICKET BOS-NYC</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261209110800</DTPOSTED>
+            <TRNAMT>-24.75</TRNAMT>
+            <FITID>CC20261209C</FITID>
+            <NAME>BLUE BOTTLE COFFEE</NAME>
+            <MEMO>CLIENT MEETING</MEMO>
+          </STMTTRN>
+        </BANKTRANLIST>
+        <LEDGERBAL>
+          <BALAMT>-114.25</BALAMT>
+          <DTASOF>20261214235959</DTASOF>
+        </LEDGERBAL>
+      </CCSTMTRS>
+    </CCSTMTTRNRS>
+  </CREDITCARDMSGSRSV1>
+</OFX>`
+        },
+        qifMismatch: {
+          opening: "1000.00",
+          content: `!Type:Bank
+D12/01'26
+T1250.00
+PCLIENT RETAINER ACH
+MDecember retainer
+^
+D12/04'26
+T-315.40
+PMAIN STREET ELECTRIC
+MUtility bill
+^
+D12/09'26
+T-88.10
+PFIGMA INC
+MDesign seat (statement shows 1836.50, check closing 1846.50)
+^
+# Reported statement closing balance below intentionally differs by +10.00
+# ClosingBalance: 1856.50`
+        },
+        csv: {
+          opening: "",
+          content: `Date,Description,Memo,Debit,Credit,Balance
+2026-12-01,Opening Transfer,Seed balance,,1500.00,1500.00
+2026-12-03,AWS Cloud Services,Invoice EU-9281,74.25,,1425.75
+2026-12-06,Stripe Payout,Weekly settlement,,612.80,2038.55
+2026-12-10,Notion Labs,Workspace plan,16.00,,2022.55
+2026-12-12,Wire Fee,International wire,25.00,,1997.55`
+        }
+      };
+
+      const els = {
+        input: document.getElementById("inputArea"),
+        openingOverride: document.getElementById("openingOverride"),
+        detectedFormat: document.getElementById("detectedFormat"),
+        statusBanner: document.getElementById("statusBanner"),
+        statusText: document.getElementById("statusText"),
+        statusDetail: document.getElementById("statusDetail"),
+        kpiOpening: document.getElementById("kpiOpening"),
+        kpiCredits: document.getElementById("kpiCredits"),
+        kpiDebits: document.getElementById("kpiDebits"),
+        kpiClosing: document.getElementById("kpiClosing"),
+        metaStrip: document.getElementById("metaStrip"),
+        txBody: document.getElementById("txBody"),
+        rowCountLabel: document.getElementById("rowCountLabel"),
+        searchInput: document.getElementById("searchInput"),
+        parseBtn: document.getElementById("parseBtn"),
+        clearBtn: document.getElementById("clearBtn"),
+        fileInput: document.getElementById("fileInput"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        exportOfxBtn: document.getElementById("exportOfxBtn"),
+        copyMcpBtn: document.getElementById("copyMcpBtn")
+      };
+
+      let lastResult = null;
+
+      function toCents(val) {
+        if (val === null || val === undefined) return null;
+        let s = String(val).trim();
+        if (!s) return null;
+        let neg = false;
+        if (s.startsWith("(") && s.endsWith(")")) {
+          neg = true;
+          s = s.slice(1, -1);
+        }
+        s = s.replace(/[$€£¥,\s]/g, "");
+        if (/^-/.test(s)) { neg = !neg; s = s.slice(1); }
+        else if (/^\+/.test(s)) { s = s.slice(1); }
+        if (!/^\d+(\.\d+)?$/.test(s)) return null;
+        const [whole, frac = ""] = s.split(".");
+        const padded = (frac + "00").slice(0, 2);
+        const cents = parseInt(whole, 10) * 100 + parseInt(padded, 10);
+        return neg ? -cents : cents;
+      }
+
+      function fmtMoney(cents, currency = "USD") {
+        if (cents === null || cents === undefined || Number.isNaN(cents)) return "—";
+        const sign = cents < 0 ? "-" : "";
+        const abs = Math.abs(cents);
+        const whole = Math.floor(abs / 100).toLocaleString("en-US");
+        const frac = String(abs % 100).padStart(2, "0");
+        const sym = currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$";
+        return `${sign}${sym}${whole}.${frac}`;
+      }
+
+      function normalizeOfxDate(raw) {
+        if (!raw) return "";
+        const m = String(raw).match(/^(\d{4})(\d{2})(\d{2})/);
+        return m ? `${m[1]}-${m[2]}-${m[3]}` : raw.trim();
+      }
+
+      function normalizeQifDate(raw) {
+        if (!raw) return "";
+        const s = raw.trim();
+        const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})['\/\-](\d{2,4})$/);
+        if (!m) return s;
+        let yr = m[3];
+        if (yr.length === 2) yr = (parseInt(yr, 10) >= 70 ? "19" : "20") + yr;
+        return `${yr}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+      }
+
+      function extractTag(block, tag) {
+        const xmlRe = new RegExp(`<${tag}>([^<]*)</${tag}>`, "i");
+        const xmlM = block.match(xmlRe);
+        if (xmlM) return xmlM[1].trim();
+        const sgmlRe = new RegExp(`<${tag}>([^\\r\\n<]+)`, "i");
+        const sgmlM = block.match(sgmlRe);
+        return sgmlM ? sgmlM[1].trim() : "";
+      }
+
+      function parseOfx(text) {
+        const isXml = /<\?xml/i.test(text) || /<\/STMTTRN>/i.test(text);
+        const format = isXml ? "OFX 2.x (XML)" : "OFX 1.x (SGML)";
+        const currency = extractTag(text, "CURDEF") || "USD";
+        const bankId = extractTag(text, "BANKID") || extractTag(text, "ORG") || "—";
+        const acctId = extractTag(text, "ACCTID") || "—";
+        const acctType = extractTag(text, "ACCTTYPE") || (/<CCACCTFROM>/i.test(text) ? "CREDITCARD" : "BANK");
+        const ledgerStr = extractTag(text.slice(text.search(/<LEDGERBAL>/i) >= 0 ? text.search(/<LEDGERBAL>/i) : 0), "BALAMT");
+        const reportedClosingCents = ledgerStr ? toCents(ledgerStr) : null;
+
+        const txBlocks = [];
+        const re = /<STMTTRN>([\s\S]*?)(?:<\/STMTTRN>|(?=<STMTTRN>|<\/BANKTRANLIST>|<LEDGERBAL>))/gi;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          txBlocks.push(m[1]);
+        }
+
+        const transactions = txBlocks.map((b, i) => {
+          const amountCents = toCents(extractTag(b, "TRNAMT")) ?? 0;
+          const date = normalizeOfxDate(extractTag(b, "DTPOSTED"));
+          const type = extractTag(b, "TRNTYPE") || (amountCents >= 0 ? "CREDIT" : "DEBIT");
+          const name = extractTag(b, "NAME") || "(No Payee)";
+          const memo = extractTag(b, "MEMO") || "";
+          const fitid = extractTag(b, "FITID") || `ROW-${i + 1}`;
+          return { date, type, name, memo, fitid, amountCents, reportedBalanceCents: null };
+        });
+
+        return {
+          format,
+          currency,
+          meta: { bankId, acctId, acctType },
+          reportedClosingCents,
+          transactions
+        };
+      }
+
+      function parseQif(text) {
+        const lines = text.split(/\r?\n/);
+        let acctType = "Bank";
+        let reportedClosingCents = null;
+        const transactions = [];
+        let cur = null;
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          if (line.startsWith("#")) {
+            const cm = line.match(/ClosingBalance:\s*([-\d.,]+)/i);
+            if (cm) reportedClosingCents = toCents(cm[1]);
+            continue;
+          }
+          if (line.startsWith("!Type:")) {
+            acctType = line.slice(6).trim();
+            continue;
+          }
+          if (line === "^") {
+            if (cur && (cur.date || cur.amountCents !== null)) {
+              const amt = cur.amountCents ?? 0;
+              transactions.push({
+                date: cur.date || "",
+                type: amt >= 0 ? "CREDIT" : "DEBIT",
+                name: cur.name || "(No Payee)",
+                memo: cur.memo || "",
+                fitid: cur.num || `QIF-${transactions.length + 1}`,
+                amountCents: amt,
+                reportedBalanceCents: null
+              });
+            }
+            cur = null;
+            continue;
+          }
+          if (!cur) cur = { date: "", amountCents: null, name: "", memo: "", num: "" };
+          const code = line[0];
+          const val = line.slice(1).trim();
+          if (code === "D") cur.date = normalizeQifDate(val);
+          else if (code === "T" || code === "U") cur.amountCents = toCents(val);
+          else if (code === "P") cur.name = val;
+          else if (code === "M") cur.memo = val;
+          else if (code === "N") cur.num = val;
+        }
+
+        return {
+          format: "QIF (Quicken)",
+          currency: "USD",
+          meta: { bankId: "QIF Export", acctId: "—", acctType },
+          reportedClosingCents,
+          transactions
+        };
+      }
+
+      function parseCsvLine(line, delim) {
+        const out = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === delim && !inQuotes) {
+            out.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      function parseCsv(text) {
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) {
+          return { format: "CSV", currency: "USD", meta: { bankId: "CSV", acctId: "—", acctType: "BANK" }, reportedClosingCents: null, transactions: [] };
+        }
+        const first = lines[0];
+        const delim = first.includes("\t") ? "\t" : (first.split(";").length > first.split(",").length ? ";" : ",");
+        const headers = parseCsvLine(first, delim).map(h => h.toLowerCase());
+
+        const idx = {
+          date: headers.findIndex(h => /date|posted/.test(h)),
+          desc: headers.findIndex(h => /desc|payee|merchant|name/.test(h)),
+          memo: headers.findIndex(h => /memo|note|ref/.test(h)),
+          amt: headers.findIndex(h => /^amount$|^amt$/.test(h)),
+          debit: headers.findIndex(h => /debit|withdrawal|out/.test(h)),
+          credit: headers.findIndex(h => /credit|deposit|in/.test(h)),
+          bal: headers.findIndex(h => /balance|bal/.test(h))
+        };
+
+        const transactions = [];
+        for (let r = 1; r < lines.length; r++) {
+          const cols = parseCsvLine(lines[r], delim);
+          const date = idx.date >= 0 ? (cols[idx.date] || "") : "";
+          const name = idx.desc >= 0 ? (cols[idx.desc] || "") : `Row ${r}`;
+          const memo = idx.memo >= 0 ? (cols[idx.memo] || "") : "";
+          let amountCents = 0;
+          if (idx.amt >= 0 && cols[idx.amt]) {
+            amountCents = toCents(cols[idx.amt]) ?? 0;
+          } else {
+            const cr = idx.credit >= 0 ? (toCents(cols[idx.credit]) ?? 0) : 0;
+            const dr = idx.debit >= 0 ? (toCents(cols[idx.debit]) ?? 0) : 0;
+            amountCents = cr - Math.abs(dr);
+          }
+          const reportedBalanceCents = idx.bal >= 0 && cols[idx.bal] ? toCents(cols[idx.bal]) : null;
+          transactions.push({
+            date,
+            type: amountCents >= 0 ? "CREDIT" : "DEBIT",
+            name,
+            memo,
+            fitid: `CSV-${r}`,
+            amountCents,
+            reportedBalanceCents
+          });
+        }
+
+        const lastBal = [...transactions].reverse().find(t => t.reportedBalanceCents !== null)?.reportedBalanceCents ?? null;
+        return {
+          format: `CSV (${delim === "\t" ? "TSV" : delim})`,
+          currency: "USD",
+          meta: { bankId: "CSV Import", acctId: "—", acctType: "BANK" },
+          reportedClosingCents: lastBal,
+          transactions
+        };
+      }
+
+      function detectAndParse(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return null;
+        if (/<OFX>|OFXHEADER:/i.test(trimmed)) return parseOfx(trimmed);
+        if (/^!Type:/im.test(trimmed)) return parseQif(trimmed);
+        return parseCsv(trimmed);
+      }
+
+      function reconcile(parsed, openingOverrideStr) {
+        const txs = parsed.transactions;
+        let totalCredits = 0;
+        let totalDebits = 0;
+        for (const t of txs) {
+          if (t.amountCents >= 0) totalCredits += t.amountCents;
+          else totalDebits += Math.abs(t.amountCents);
+        }
+
+        let openingCents = toCents(openingOverrideStr);
+        if (openingCents === null && txs.length > 0 && txs[0].reportedBalanceCents !== null) {
+          openingCents = txs[0].reportedBalanceCents - txs[0].amountCents;
+        }
+        if (openingCents === null && parsed.reportedClosingCents !== null) {
+          openingCents = parsed.reportedClosingCents - (totalCredits - totalDebits);
+        }
+
+        let running = openingCents;
+        const mismatchRows = [];
+        const enriched = txs.map((t, i) => {
+          if (running !== null) running += t.amountCents;
+          const rowMismatch = running !== null && t.reportedBalanceCents !== null && running !== t.reportedBalanceCents;
+          if (rowMismatch) mismatchRows.push({ row: i + 1, expected: running, reported: t.reportedBalanceCents });
+          return { ...t, computedBalanceCents: running, rowMismatch };
+        });
+
+        const expectedClosingCents = openingCents !== null ? openingCents + totalCredits - totalDebits : null;
+        const reportedClosingCents = parsed.reportedClosingCents;
+        let deltaCents = null;
+        let status = "info";
+        let statusMsg = "Parsed transactions (provide opening or ledger balance to verify reconciliation).";
+
+        if (expectedClosingCents !== null && reportedClosingCents !== null) {
+          deltaCents = reportedClosingCents - expectedClosingCents;
+          if (deltaCents === 0 && mismatchRows.length === 0) {
+            status = "pass";
+            statusMsg = "PASS — Penny-Exact Reconciliation (Opening + Credits - Debits === Closing)";
+          } else {
+            status = "fail";
+            statusMsg = `DISCREPANCY DETECTED — Delta of ${fmtMoney(deltaCents, parsed.currency)} between calculated closing (${fmtMoney(expectedClosingCents, parsed.currency)}) and reported closing (${fmtMoney(reportedClosingCents, parsed.currency)})`;
+          }
+        } else if (expectedClosingCents !== null && mismatchRows.length === 0) {
+          status = "pass";
+          statusMsg = "Running balance computed from opening balance with zero row-level conflicts.";
+        }
+
+        return {
+          ...parsed,
+          openingCents,
+          totalCredits,
+          totalDebits,
+          expectedClosingCents,
+          reportedClosingCents,
+          deltaCents,
+          status,
+          statusMsg,
+          mismatchRows,
+          transactions: enriched
+        };
+      }
+
+      function render(res) {
+        lastResult = res;
+        if (!res) {
+          els.detectedFormat.textContent = "Empty";
+          els.statusBanner.className = "status-banner status-info";
+          els.statusText.textContent = "Paste an OFX, QFX, QIF, or CSV statement or pick a sample.";
+          els.statusDetail.textContent = "";
+          els.kpiOpening.textContent = "—";
+          els.kpiCredits.textContent = "—";
+          els.kpiDebits.textContent = "—";
+          els.kpiClosing.textContent = "—";
+          els.metaStrip.innerHTML = "";
+          els.txBody.innerHTML = "";
+          els.rowCountLabel.textContent = "0 rows";
+          return;
+        }
+
+        els.detectedFormat.textContent = res.format;
+        els.statusBanner.className = `status-banner status-${res.status}`;
+        els.statusText.textContent = res.statusMsg;
+        els.statusDetail.textContent = res.reportedClosingCents !== null
+          ? `Reported: ${fmtMoney(res.reportedClosingCents, res.currency)}`
+          : "";
+
+        els.kpiOpening.textContent = fmtMoney(res.openingCents, res.currency);
+        els.kpiCredits.textContent = fmtMoney(res.totalCredits, res.currency);
+        els.kpiDebits.textContent = fmtMoney(-res.totalDebits, res.currency);
+        els.kpiClosing.textContent = fmtMoney(res.expectedClosingCents, res.currency);
+
+        const dates = res.transactions.map(t => t.date).filter(Boolean).sort();
+        const range = dates.length ? `${dates[0]} to ${dates[dates.length - 1]}` : "—";
+        els.metaStrip.innerHTML = `
+          <span><strong>Format:</strong> ${escapeHtml(res.format)}</span>
+          <span><strong>Bank / Source:</strong> ${escapeHtml(res.meta.bankId)}</span>
+          <span><strong>Account:</strong> ${escapeHtml(res.meta.acctId)} (${escapeHtml(res.meta.acctType)})</span>
+          <span><strong>Currency:</strong> ${escapeHtml(res.currency)}</span>
+          <span><strong>Date Range:</strong> ${escapeHtml(range)}</span>
+        `;
+
+        renderRows();
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function renderRows() {
+        if (!lastResult) return;
+        const q = els.searchInput.value.trim().toLowerCase();
+        const filtered = lastResult.transactions.filter(t => {
+          if (!q) return true;
+          return `${t.date} ${t.type} ${t.name} ${t.memo} ${t.fitid}`.toLowerCase().includes(q);
+        });
+        els.rowCountLabel.textContent = `${filtered.length} / ${lastResult.transactions.length} rows`;
+
+        if (!filtered.length) {
+          els.txBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No matching transactions.</td></tr>`;
+          return;
+        }
+
+        els.txBody.innerHTML = filtered.map((t, idx) => `
+          <tr class="${t.rowMismatch ? "row-mismatch" : ""}">
+            <td class="mono">${idx + 1}</td>
+            <td class="mono">${escapeHtml(t.date)}</td>
+            <td class="mono">${escapeHtml(t.type)}</td>
+            <td>${escapeHtml(t.name)}</td>
+            <td class="mono">${escapeHtml(t.memo)}${t.fitid ? `<br><span style="color:var(--muted)">ID: ${escapeHtml(t.fitid)}</span>` : ""}</td>
+            <td class="num ${t.amountCents >= 0 ? "amt-pos" : "amt-neg"}">${fmtMoney(t.amountCents, lastResult.currency)}</td>
+            <td class="num">${fmtMoney(t.computedBalanceCents, lastResult.currency)}</td>
+          </tr>
+        `).join("");
+      }
+
+      function runParse() {
+        const parsed = detectAndParse(els.input.value);
+        render(parsed ? reconcile(parsed, els.openingOverride.value) : null);
+      }
+
+      function downloadText(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function csvEscape(v) {
+        const s = String(v ?? "");
+        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function stableFitId(t, i) {
+        const raw = `${t.date}|${t.amountCents}|${t.name}|${i}`;
+        let h = 2166136261;
+        for (let k = 0; k < raw.length; k++) {
+          h ^= raw.charCodeAt(k);
+          h = Math.imul(h, 16777619);
+        }
+        return `SD${(h >>> 0).toString(16).padStart(8, "0").toUpperCase()}`;
+      }
+
+      els.exportCsvBtn.addEventListener("click", () => {
+        if (!lastResult || !lastResult.transactions.length) return;
+        const rows = [["Date", "Type", "Payee", "Memo", "FITID", "Amount", "RunningBalance"]];
+        for (const t of lastResult.transactions) {
+          rows.push([
+            t.date,
+            t.type,
+            t.name,
+            t.memo,
+            t.fitid,
+            (t.amountCents / 100).toFixed(2),
+            t.computedBalanceCents !== null ? (t.computedBalanceCents / 100).toFixed(2) : ""
+          ]);
+        }
+        const csv = rows.map(r => r.map(csvEscape).join(",")).join("\r\n") + "\r\n";
+        downloadText("statementdrop-reconciled.csv", csv, "text/csv;charset=utf-8");
+      });
+
+      els.exportOfxBtn.addEventListener("click", () => {
+        if (!lastResult || !lastResult.transactions.length) return;
+        const cleanDate = d => (d || "2026-01-01").replace(/-/g, "") + "120000";
+        const body = lastResult.transactions.map((t, i) => [
+          "<STMTTRN>",
+          `<TRNTYPE>${t.amountCents >= 0 ? "CREDIT" : "DEBIT"}`,
+          `<DTPOSTED>${cleanDate(t.date)}`,
+          `<TRNAMT>${(t.amountCents / 100).toFixed(2)}`,
+          `<FITID>${t.fitid || stableFitId(t, i)}`,
+          `<NAME>${t.name.slice(0, 32)}`,
+          t.memo ? `<MEMO>${t.memo.slice(0, 64)}` : "",
+          "</STMTTRN>"
+        ].filter(Boolean).join("\n")).join("\n");
+
+        const closing = lastResult.expectedClosingCents !== null ? (lastResult.expectedClosingCents / 100).toFixed(2) : "0.00";
+        const ofx = [
+          "OFXHEADER:100",
+          "DATA:OFXSGML",
+          "VERSION:102",
+          "SECURITY:NONE",
+          "ENCODING:USASCII",
+          "CHARSET:1252",
+          "COMPRESSION:NONE",
+          "OLDFILEUID:NONE",
+          "NEWFILEUID:NONE",
+          "",
+          "<OFX>",
+          "<BANKMSGSRSV1>",
+          "<STMTTRNRS>",
+          "<TRNUID>1",
+          "<STMTRS>",
+          `<CURDEF>${lastResult.currency || "USD"}`,
+          "<BANKACCTFROM>",
+          "<BANKID>000000000",
+          "<ACCTID>LOCAL-EXPORT",
+          "<ACCTTYPE>CHECKING",
+          "</BANKACCTFROM>",
+          "<BANKTRANLIST>",
+          body,
+          "</BANKTRANLIST>",
+          "<LEDGERBAL>",
+          `<BALAMT>${closing}`,
+          "<DTASOF>20261226120000",
+          "</LEDGERBAL>",
+          "</STMTRS>",
+          "</STMTTRNRS>",
+          "</BANKMSGSRSV1>",
+          "</OFX>"
+        ].join("\n");
+        downloadText("statementdrop-export.ofx", ofx, "application/x-ofx;charset=utf-8");
+      });
+
+      document.querySelectorAll("[data-sample]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-sample]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const s = SAMPLES[btn.getAttribute("data-sample")];
+          els.input.value = s.content;
+          els.openingOverride.value = s.opening;
+          runParse();
+        });
+      });
+
+      els.parseBtn.addEventListener("click", runParse);
+      els.openingOverride.addEventListener("input", runParse);
+      els.searchInput.addEventListener("input", renderRows);
+
+      els.clearBtn.addEventListener("click", () => {
+        els.input.value = "";
+        els.openingOverride.value = "";
+        render(null);
+      });
+
+      els.fileInput.addEventListener("change", (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          els.input.value = String(reader.result || "");
+          els.openingOverride.value = "";
+          document.querySelectorAll("[data-sample]").forEach(b => b.classList.remove("active"));
+          runParse();
+        };
+        reader.readAsText(f);
+      });
+
+      els.copyMcpBtn.addEventListener("click", async () => {
+        const text = document.getElementById("mcpSnippet").textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          els.copyMcpBtn.textContent = "Copied!";
+          setTimeout(() => { els.copyMcpBtn.textContent = "Copy MCP Config"; }, 1800);
+        } catch (_) {
+          els.copyMcpBtn.textContent = "Copy failed";
+        }
+      });
+
+      // Initialize with default sample
+      els.input.value = SAMPLES.ofx1.content;
+      els.openingOverride.value = SAMPLES.ofx1.opening;
+      runParse();
+    })();
+  </script>
+</body>
+</html>
